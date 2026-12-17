@@ -1,0 +1,25 @@
+name: MQTT Atelier
+version: "0.1.2"
+slug: mqtt_atelier
+description: MQTT discovery workbench with devices, publishing, live messages and Home Assistant automations
+arch:
+  - aarch64
+  - amd64
+  - armhf
+  - armv7
+startup: application
+boot: auto
+init: false
+ingress: true
+ingress_port: 8765
+panel_icon: mdi:table-cog
+panel_title: MQTT Atelier
+homeassistant_api: true
+options:
+  discovery_prefix: homeassistant
+  buffer_size: 1000
+  auto_connect: true
+schema:
+  discovery_prefix: str
+  buffer_size: int(50,5000)
+  auto_connect: bool
