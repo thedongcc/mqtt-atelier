@@ -1,5 +1,5 @@
 name: MQTT Atelier
-version: "0.1.3"
+version: "0.1.4"
 slug: mqtt_atelier
 description: MQTT discovery workbench with devices, publishing, live messages and Home Assistant automations
 arch:

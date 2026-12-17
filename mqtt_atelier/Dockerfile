@@ -1,7 +1,7 @@
 ARG BUILD_FROM
 FROM ${BUILD_FROM}
 
-ARG BUILD_VERSION="0.1.0"
+ARG BUILD_VERSION="0.1.4"
 LABEL io.hass.version="${BUILD_VERSION}" \
       io.hass.type="addon" \
       io.hass.name="MQTT Atelier" \

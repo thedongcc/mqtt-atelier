@@ -86,7 +86,7 @@ C:\Python314\python.exe -m atelier
 ## 验证
 
 ```powershell
-# 37 个 Python 测试：存储、发现规范化、HA API、HTTP/WebSocket、真实 Aedes MQTT Broker 集成、YAML 只读导入
+# 39 个 Python 测试：存储、发现规范化、HA API、HTTP/WebSocket、真实 Aedes MQTT Broker 集成、YAML 只读导入、运行时依赖声明
 C:\Python314\python.exe -m unittest discover -s tests -v
 
 # 真实浏览器验收：临时 Aedes + 假 HA API + 打包后的 add-on 后端

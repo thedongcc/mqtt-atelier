@@ -157,7 +157,7 @@ def read_ha_yaml(config_dir: str | Path | None = None) -> dict[str, Any]:
     }
     config_file = root / "configuration.yaml"
     if not config_file.is_file():
-        result["error"] = "未找到 configuration.yaml。请确认加载项为 0.1.3 或更高版本；如果使用 includes 或 packages，请检查主配置文件。"
+        result["error"] = "未找到 configuration.yaml。请确认加载项已更新并正常启动；如果使用 includes 或 packages，请检查主配置文件。"
         return result
     reader = _Reader(root)
     try:
