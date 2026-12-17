@@ -10,6 +10,7 @@
 
 - **可视化设备发现**：31 种 MQTT Discovery 组件，包含 `button`、`event`、`sensor` 等。常用字段表单化，支持可用性模板、设备归属、QoS、Retain，也可以切换到 JSON 源码。配置发布到 `homeassistant/<component>/<object_id>/config`。
 - **配置生命周期**：创建、查看载荷、编辑、停用/启用、重新发布、删除自身管理的发现配置；同时列出 Broker 上其他客户端发布的外部发现，外部项只读展示。
+- **读取现有 YAML（0.1.3+）**：从 `configuration.yaml`、`homeassistant.packages` 和 `!include*` 读取旧式 `mqtt:` 实体与自动化名称，只读预览后可将选中的 MQTT 实体单向导入为停用草稿，再迁移到可视化配置。
 - **Broker 设备**：按设备浏览已发现的实体和原始配置；支持重新扫描 retained discovery。
 - **消息与发布**：订阅、取消并持久化主题订阅，按主题/载荷筛选和查看保留消息；发布 UTF-8、HEX 或 Base64 载荷，支持 QoS 0–2、Retain、JSON 格式化、本地历史和清除保留消息。
 - **可视化自动化**：列出 Home Assistant 自动化，创建、编辑和删除；支持 MQTT、实体状态、Home Assistant 事件、定时、数值阈值触发器，状态/数值/模板条件，灯光切换、`mqtt.publish` 和任意 Home Assistant 服务动作，以及 `single`/`restart`/`queued`/`parallel` 模式。带模板预览和 JSON 高级模式。
@@ -28,7 +29,7 @@
 4. 安装后选择 **启动**；需要时启用 **在侧边栏中显示**，再从侧边栏进入 MQTT Atelier。首次连接与原有设置见下文。
 5. 以后仓库发布新版本时，HA 会在 **设置 → 应用 → 更新** 或 MQTT Atelier 页面显示更新，点击 **更新** 即可，不需要再复制文件。
 
-> **从旧的本地安装迁移**：本地加载项由 Supervisor 分配 `local_mqtt_atelier` 标识，Git 仓库版使用独立的仓库标识，因此 HAOS 不会把旧的本地安装直接升级成仓库版。这是一次性的来源切换：先在加载项商店添加上述仓库并安装仓库版 0.1.2；启动仓库版前先停止旧本地版，避免两个实例使用同一个 MQTT Client ID 互相挤下线。仓库版的 `/data` 与旧版相互独立；确认新实例的连接和发现正常后，再停用或卸载旧本地版。完成切换后，后续升级都只需要点击 **更新**。
+> **从旧的本地安装迁移**：本地加载项由 Supervisor 分配 `local_mqtt_atelier` 标识，Git 仓库版使用独立的仓库标识，因此 HAOS 不会把旧的本地安装直接升级成仓库版。这是一次性的来源切换：先在加载项商店添加上述仓库并安装仓库版 0.1.2 或更高版本；启动仓库版前先停止旧本地版，避免两个实例使用同一个 MQTT Client ID 互相挤下线。仓库版的 `/data` 与旧版相互独立；确认新实例的连接和发现正常后，再停用或卸载旧本地版。完成切换后，后续升级都只需要点击 **更新**。
 
 ### 本地加载项安装（旧方式，不再推荐）
 
@@ -51,6 +52,17 @@
 
 在 add-on 内运行时，Home Assistant API 令牌由 Supervisor 的 `SUPERVISOR_TOKEN` 自动提供，不需要手动粘贴。默认发现前缀是 `homeassistant`。
 
+### 读取现有 `mqtt:` YAML（0.1.3+）
+
+进入 **发现设备 → 从 YAML 读取**。加载项通过只读挂载读取 `/homeassistant/configuration.yaml`，也会跟随 `homeassistant.packages`、`!include`、`!include_dir_*`。预览会列出实体名称、类型、主题、设备、配置错误，以及 YAML 自动化名称。Home Assistant 原生 MQTT 子条目或仅存在于其他客户端 retained discovery 的内容不属于 YAML 读取范围。
+
+1. 点击 **从 YAML 读取**。`!secret` 和 `!env_var` 只显示占位符并拒绝导入，不会把密钥或环境变量发到浏览器；使用未知标签或错误字段的实体标为“需检查”，不会默认选中。
+2. 选择有效的实体并点击 **导入为停用草稿**。草稿会出现在“我的发现”，但不会发布到 Broker，也不会修改或删除任何 YAML；已存在的同组件、同对象 ID 条目不会重复导入。
+3. **若要让应用接管并启用草稿**：先备份 Home Assistant 配置，再手动移除对应的旧 `mqtt:` 实体定义，保留其他配置，并在 Home Assistant 中重载 YAML 或重启。确认原定义已移除后，再回到应用启用草稿；否则同一个 `unique_id` 可能产生重复实体或冲突。启用后由应用发布标准 MQTT Discovery，后续可图形化编辑。
+4. YAML 中的 `automation:` 只用于预览，不会自动导入或写回。需要图形化编辑时，请先处理原 YAML 自动化，再在“自动化”页重建。
+
+**当前边界是单向导入，不是双向同步。** 应用不编辑 `configuration.yaml`，也不会把你的 GUI 修改回写到原 YAML；删除一个导入草稿同样不会删除 YAML 定义。这样避免在无备份的情况下自动改写生产配置。
+
 ## 本地开发
 
 要求：Python 3.13/3.14、Node.js 20+（已在 Node 24 和 Windows Edge 上测试）。
@@ -67,14 +79,14 @@ C:\Python314\python.exe scripts\sync_addon.py
 C:\Python314\python.exe -m atelier
 ```
 
-本地独立运行时默认没有 Home Assistant 令牌，自动化为只读/不可用，直到在设置中填写 URL 和长期访问令牌，或在环境中提供 `SUPERVISOR_TOKEN`。`ATELIER_HA_URL` 可把本地测试指向一个显式的 Core API 根地址。
+本地独立运行时默认没有 Home Assistant 令牌，自动化为只读/不可用，直到在设置中填写 URL 和长期访问令牌，或在环境中提供 `SUPERVISOR_TOKEN`。`ATELIER_HA_URL` 可把本地测试指向一个显式的 Core API 根地址；`ATELIER_HA_CONFIG` 可把 YAML 预览指向本机的 Home Assistant 配置目录（默认 `/homeassistant`）。
 
 不要把独立运行模式直接暴露到不可信网络：它设计为在受 Home Assistant Ingress 认证保护的 add-on 内运行。
 
 ## 验证
 
 ```powershell
-# 32 个 Python 测试：存储、发现规范化、HA API、HTTP/WebSocket、真实 Aedes MQTT Broker 集成
+# 37 个 Python 测试：存储、发现规范化、HA API、HTTP/WebSocket、真实 Aedes MQTT Broker 集成、YAML 只读导入
 C:\Python314\python.exe -m unittest discover -s tests -v
 
 # 真实浏览器验收：临时 Aedes + 假 HA API + 打包后的 add-on 后端
@@ -82,7 +94,7 @@ cd web
 node tests/ui_smoke.mjs
 ```
 
-浏览器验收覆盖：断线初始页、设置连接、用表单创建 Button/Event/Sensor 发现、用 JSON 源码创建带 `°C`/精度/设备信息的温度传感器、外部 retained 设备只读展示、发布 retained 遥测、实时消息与重新订阅后的 retained 回放、按原 YAML 等价结构用可视化构建器保存两条自动化（MQTT 触发 + `light.toggle`；`state`/`homeassistant start` 触发 + 带 Jinja 模板的 retained `mqtt.publish`），以及 1440px/390px 无横向溢出、无控制台/页面/HTTP 错误。
+浏览器验收覆盖：断线初始页、设置连接、读取 YAML 并导入停用草稿、用表单创建 Button/Event/Sensor 发现、用 JSON 源码创建带 `°C`/精度/设备信息的温度传感器、外部 retained 设备只读展示、发布 retained 遥测、实时消息与重新订阅后的 retained 回放、按原 YAML 等价结构用可视化构建器保存两条自动化（MQTT 触发 + `light.toggle`；`state`/`homeassistant start` 触发 + 带 Jinja 模板的 retained `mqtt.publish`），以及 1440px/390px 无横向溢出、无控制台/页面/HTTP 错误。
 
 生成的报告在 [`web/qa/ui-smoke-report.json`](web/qa/ui-smoke-report.json)，截图在 `web/qa/`。UI 验收不触碰真实 HA/Broker，使用临时端口与隔离的临时数据目录。
 
@@ -99,8 +111,8 @@ node tests/ui_smoke.mjs
 
 ## 边界
 
-- 本应用管理自己创建的发现记录；通过原生 MQTT 集成子条目或 YAML 创建的条目与其他客户端发布的外部发现不会成为可编辑对象。
+- 应用只直接编辑自己管理的发现记录。通过原生 MQTT 集成子条目或其他客户端发布的外部发现只读展示；YAML 旧式 MQTT 实体只能先只读预览，再手动确认为停用草稿，不会自动成为活动实体。
 - 不包含内置 Broker，也不替代 MQTT 集成、HA 的自动化执行引擎或 YAML 文件编辑器。自动化由 Home Assistant 保存、调度和执行，关闭本应用不会停止它们。
 - Home Assistant 必须允许通过界面/API 编辑自动化（默认的 UI 模式）；完全禁用界面自动化编辑的 YAML 模式实例仍可浏览，但保存会由 HA 返回错误。
-- 自动化构建器覆盖常用触发/条件/动作；不认识的字段在读取时保留，复杂配置可切换 JSON 模式编辑。本版本不提供整份 YAML 文件导入。
+- 自动化构建器覆盖常用触发/条件/动作；不认识的字段在读取时保留，复杂配置可切换 JSON 模式编辑。YAML 自动化仅作只读预览，不自动迁移；YAML 导入也不会回写源文件。
 - 真实 HAOS Supervisor/Ingress 与 Docker 镜像构建不在本机验证范围内。

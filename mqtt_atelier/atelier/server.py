@@ -25,6 +25,7 @@ from .discovery import (
 from .ha import HAApiError, HomeAssistant
 from .mqtt_service import MQTTService
 from .store import Store, new_id, now_ms
+from .yaml_import import read_ha_yaml
 
 log = logging.getLogger("mqtt_atelier")
 
@@ -307,6 +308,13 @@ def create_app(
     async def get_discoveries(_: web.Request):
         return web.json_response(public_records())
 
+    async def yaml_import_preview(_: web.Request):
+        preview = await asyncio.to_thread(read_ha_yaml)
+        managed = {(rec.get("component"), rec.get("object_id")) for rec in store.data["discoveries"].values()}
+        for item in preview["entities"]:
+            item["already_managed"] = (item["component"], item["object_id"]) in managed
+        return web.json_response(preview)
+
     async def refresh_discoveries(_: web.Request):
         await mqtt.refresh_external()
         return web.json_response({"ok": True})
@@ -534,6 +542,7 @@ def create_app(
         web.get("/api/subscriptions", get_subscriptions), web.post("/api/subscriptions", add_subscription),
         web.delete("/api/subscriptions", delete_subscription), web.get("/api/discoveries", get_discoveries),
         web.post("/api/discoveries/refresh", refresh_discoveries), web.post("/api/discoveries", create_discovery),
+        web.get("/api/yaml/import-preview", yaml_import_preview),
         web.put("/api/discoveries/{rid}", update_discovery), web.delete("/api/discoveries/{rid}", delete_discovery),
         web.post("/api/discoveries/{rid}/publish", publish_discovery),
         web.get("/api/ha/status", ha_status), web.get("/api/ha/states", ha_states),
